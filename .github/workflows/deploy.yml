@@ -1,0 +1,70 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  # Despliega en cada push a main.
+  push:
+    branches: [main]
+  # Permite correrlo a mano desde la pestaña Actions.
+  workflow_dispatch:
+
+# Token de mínimo privilegio: el job sólo necesita leer el repo para construir.
+# El deploy a Cloudflare se autentica con su propio API token (secret del repo),
+# así que no hacen falta permisos de `pages` ni `id-token`.
+permissions:
+  contents: read
+
+# Un despliegue a la vez; no cancela el que ya va corriendo.
+concurrency:
+  group: cf-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Los secrets (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID) deben ser
+    # *repository* secrets, no environment secrets: GitHub Free sólo soporta
+    # environments en repos públicos.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run check
+
+      - name: Build site
+        run: npm run build
+
+      # Red de seguridad: un build sin carteles compila igual y publicaría un
+      # sitio vacío, rompiendo en silencio los QR ya impresos.
+      - name: Verify carteles
+        run: |
+          test -f dist/index.html || { echo "dist/index.html no se generó"; exit 1; }
+          paginas=$(find dist -mindepth 2 -name index.html -not -path 'dist/404/*' | wc -l)
+          if [ "$paginas" -eq 0 ]; then
+            echo "no se generó ninguna página de cartel; ¿está vacío src/carteles/?"; exit 1
+          fi
+          echo "$paginas cartel(es) generados"
+
+      # Acción de terceros pineada a commit SHA, no a tag: un tag se puede
+      # reapuntar y ejecutaría código distinto con acceso al token.
+      # SHA = tag v4.0.0 de cloudflare/wrangler-action.
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Sin esto la acción instala su wrangler por defecto, que va muy
+          # atrasado y arrastra vulnerabilidades propias.
+          wranglerVersion: '4.114.0'
+          # El proyecto ya existe en la cuenta de Cloudflare.
+          # --branch=main lo marca como despliegue de producción.
+          command: pages deploy dist --project-name=carteles --branch=main

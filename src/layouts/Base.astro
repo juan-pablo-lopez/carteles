@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  titulo: string;
+  descripcion?: string;
+  /** URL absoluta de la imagen de preview (WhatsApp, Slack, etc.). */
+  imagenOg?: string;
+}
+
+const { titulo, descripcion = 'Carteles a pantalla completa.', imagenOg } = Astro.props;
+const urlCanonica = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover: el negro del fondo llega hasta el notch.
+         Sin `user-scalable=no`: el pinch-zoom queda vivo para leer la letra chica. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <!-- Los carteles se reparten por QR, no por buscador. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href={urlCanonica} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={urlCanonica} />
+    {imagenOg && <meta property="og:image" content={imagenOg} />}
+    <meta name="twitter:card" content={imagenOg ? 'summary_large_image' : 'summary'} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

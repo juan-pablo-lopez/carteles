@@ -1,0 +1,48 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { carteles, type Cartel } from '../data/carteles';
+
+// Una página estática por imagen encontrada en src/carteles/.
+export function getStaticPaths() {
+  return carteles.map((cartel) => ({
+    params: { slug: cartel.slug },
+    props: { cartel },
+  }));
+}
+
+interface Props {
+  cartel: Cartel;
+}
+
+const { cartel } = Astro.props;
+const { imagen, titulo } = cartel;
+
+// srcset acotado al ancho real del archivo: pedir más sería escalar hacia
+// arriba, más bytes sin un pixel de detalle extra.
+const anchos = [...new Set([480, 720, 1080, 1440, imagen.width])].filter(
+  (ancho) => ancho <= imagen.width,
+);
+
+// Preview para cuando el enlace se comparte en WhatsApp o Slack.
+const og = await getImage({
+  src: imagen,
+  width: Math.min(1200, imagen.width),
+  format: 'jpeg',
+});
+---
+
+<Base titulo={titulo} descripcion={titulo} imagenOg={new URL(og.src, Astro.site).href}>
+  <main class="visor">
+    <Image
+      src={imagen}
+      alt={titulo}
+      widths={anchos}
+      sizes="100vw"
+      quality={82}
+      format="webp"
+      loading="eager"
+      fetchpriority="high"
+    />
+  </main>
+</Base>

@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+
+// Cloudflare Pages sirve dist/404.html solo. Existe para el caso real: un QR
+// impreso que apunta a un cartel que ya se borró o se renombró.
+---
+
+<Base titulo="Cartel no encontrado">
+  <main class="visor">
+    <div class="envoltura" style="text-align:center">
+      <h1>Cartel no encontrado</h1>
+      <p style="color:var(--texto-suave)">
+        Esta dirección no tiene un cartel. Puede que se haya renombrado.
+      </p>
+      <p><a href="/">Ver los carteles disponibles</a></p>
+    </div>
+  </main>
+</Base>

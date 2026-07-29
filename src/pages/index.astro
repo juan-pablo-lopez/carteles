@@ -1,0 +1,80 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { carteles } from '../data/carteles';
+
+// El índice existe para una sola cosa: copiar la URL de cada cartel y pegarla
+// en el generador de QR. El QR nunca apunta aquí.
+const base = Astro.site ?? new URL(Astro.url.origin);
+const conUrl = carteles.map((cartel) => ({
+  ...cartel,
+  url: new URL(`/${cartel.slug}/`, base).href,
+}));
+---
+
+<Base titulo="Carteles" descripcion="Índice interno de carteles y sus URLs para generar QR.">
+  <div class="envoltura">
+    <header class="encabezado">
+      <h1>Carteles</h1>
+      <p>
+        Copia la URL de un cartel y genera su QR en <a
+          href="https://juan-pablo-lopez.github.io/qr/"
+          rel="noreferrer">el generador</a
+        >. Al escanearlo, el celular abre la imagen a pantalla completa.
+      </p>
+    </header>
+
+    {
+      conUrl.length === 0 ? (
+        <p class="vacio">
+          Todavía no hay carteles. Copia una imagen a <code>src/carteles/</code> y aparece
+          aquí con su propia URL.
+        </p>
+      ) : (
+        <ul class="lista">
+          {conUrl.map((cartel) => (
+            <li class="tarjeta">
+              <a href={`/${cartel.slug}/`}>
+                <Image
+                  src={cartel.imagen}
+                  alt=""
+                  width={64}
+                  densities={[1, 2]}
+                  format="webp"
+                  loading="lazy"
+                />
+              </a>
+              <div class="tarjeta-cuerpo">
+                <span class="tarjeta-titulo">
+                  <a href={`/${cartel.slug}/`}>{cartel.titulo}</a>
+                </span>
+                <span class="url">{cartel.url}</span>
+                <button class="copiar" type="button" data-url={cartel.url}>Copiar URL</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  <script>
+    // Mejora opcional: la URL ya está visible y seleccionable, el botón sólo
+    // ahorra el paso manual. Si el portapapeles falla, no se rompe nada más.
+    document.querySelectorAll<HTMLButtonElement>('.copiar').forEach((boton) => {
+      boton.addEventListener('click', async () => {
+        const url = boton.dataset.url;
+        if (!url) return;
+        try {
+          await navigator.clipboard.writeText(url);
+          boton.textContent = '¡Copiada!';
+        } catch {
+          boton.textContent = 'Cópiala a mano';
+        }
+        setTimeout(() => {
+          boton.textContent = 'Copiar URL';
+        }, 1800);
+      });
+    });
+  </script>
+</Base>
