@@ -67,6 +67,9 @@ a {
 /* ---------- Índice ---------- */
 
 .envoltura {
+  /* `width: 100%` para que también se comporte dentro de .visor (el 404): ahí
+     `place-items: center` no estira al hijo y se encogería a su contenido. */
+  width: 100%;
   max-width: 900px;
   margin: 0 auto;
   padding: 32px 20px 64px;
